@@ -29,12 +29,15 @@ Every adjustable parameter is bound in both directions to two controls: an inter
 4.1 Prerequisites
 
 • Node.js, version 18.x or later recommended
+
 • npm or yarn
 
 4.2 Local Setup
 
 Clone the repository and change into its directory. The repository address below is a placeholder from the source and should be replaced with the actual one.
+
 git clone https://github.com/your-username/faraday-rotation-simulation.git
+
 cd faraday-rotation-simulation
 
 The source README ends at this step, so any further instructions (installing dependencies and starting the Vite development server) are not included here.
