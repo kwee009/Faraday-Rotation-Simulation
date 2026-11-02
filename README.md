@@ -11,7 +11,9 @@ Students use the simulation as a pre-laboratory module. It lets them visualise t
 2.1 Three-Dimensional Laser and Wavefront Visualisation
 
 • Polarisation vector ribbon. Instanced three-dimensional arrows show the continuous spatial rotation of the electric field vector E(z) along the propagation axis z.
+
 • Translucent optical rod and solenoid. The central glass rod is rendered inside a wireframe electromagnet.
+
 • Optical isolator (mirror) mode. A toggleable mirror reflects the laser back through the medium, demonstrating non-reciprocity.
 
 2.2 Physical Solenoid Parameter Engine
