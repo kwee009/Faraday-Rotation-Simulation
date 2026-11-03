@@ -1,4 +1,6 @@
-1) Please refactor the AC oscillation render loop in our simulation to eliminate the erratic fluctuations and stuttering in the AC current calculation. Apply these specific programmatic updates:
+1) AC Current
+
+Please refactor the AC oscillation render loop in our simulation to eliminate the erratic fluctuations and stuttering in the AC current calculation. Apply these specific programmatic updates:
 
 1. Use Absolute High-Precision Elapsed Time (Instead of Delta Time):
    - Do NOT use 'getDelta()' or volatile frame-by-frame time steps to calculate the AC sine wave phase.
@@ -17,7 +19,9 @@
 
 After implementing this refactor, test the AC simulation at both low (e.g., 5 Hz) and high (e.g., 500 Hz) frequencies, and verify that the current oscillates mathematically and visually with absolute smoothness.
 
-2) Please implement a theme background color slider in our application, allowing users to transition the visual canvas background seamlessly from light to dark. Follow these requirements:
+2) Background colour changer
+
+Please implement a theme background color slider in our application, allowing users to transition the visual canvas background seamlessly from light to dark. Follow these requirements:
 
 1. Add a Background Color Slider:
    - In a collapsible "UI Settings" or "Simulation Theme" panel, add a slider titled "Background Color (Contrast)".
