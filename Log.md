@@ -74,6 +74,36 @@ After modifying the code, please run a local build, open the built-in browser to
 
 3) Third update
 
+Please make the following physical, logical, and UI updates to our Faraday Rotation simulation files:
+
+1. Update Physics Definition (Direction of Rotation):
+   - Define positive polarization rotation strictly as right-handed about the +B vector (which is the same angular direction/sense as the current flowing through the solenoid coil).
+   - Ensure this rotation convention is independent of the optical beam direction (propagating forward or reflected backward) to accurately model magneto-optical non-reciprocity.
+
+2. Implement Rod vs. Coil Length Constraint:
+   - In the Faraday rotation formula (theta = V * B * L), replace the total rod length (L_rod) with the overlapping length where the rod and coil physically coincide (L_coincide = min(L_rod, L_coil)). 
+   - Assume a uniform magnetic field strictly inside this overlapping region.
+   - Add a structural constraint in the UI: the length of the rod (L_rod) must never exceed the length of the coil (L_coil). If a user adjusts the rod length to be larger than the current coil length, clamp L_rod to L_coil and display a minor validation message.
+
+3. Turn Limits & Arrow Density Controls:
+   - Set the maximum limit for the number of solenoid wire turns (N_turns_per_layer) to 500 in both the slider and input constraints.
+   - Add a slider and numeric input to control "Polarization Arrow Density" along the laser beam.
+   - Set the arrow density range from 10 to 100, with a step size of 10.
+
+4. Current Calculations & Laboratory Safety Warnings:
+   - Calculate the electrical current (I) in Amperes required to produce the chosen Magnetic Flux Density (B) using the solenoid geometry: B = mu_0 * n * I (where n is the turns per unit length, factoring in layers).
+   - Calculate the approximate power dissipation (P = I^2 * R), assuming standard copper wire resistance for the given number of turns and layers.
+   - Implement a dynamic warning banner in the UI:
+     - If the calculated current (I) exceeds 10 Amperes, or if the power (P) exceeds a safe threshold (e.g., 100 Watts), display a yellow warning: "⚠️ Warning: High current/power required. Experimental coil may overheat without active cooling."
+
+5. Implement Collapsible UI Sections:
+   - Organize the parameters in the control panel into distinct thematic tabs/sections (e.g., "Solenoid Configuration", "Laser Parameters", "AC/DC Field Settings").
+   - Make each of these parameter sections collapsible/expandable (using HTML <details> or simple toggle state) so the UI remains clean and accessible on smaller screens.
+
+After updating the codebase, please run the local build, open the built-in browser, and test:
+  1. That L_rod automatically clamps to L_coil when exceeded.
+  2. That the safety warning triggers dynamically when high B-fields are requested.
+
 
 
 
