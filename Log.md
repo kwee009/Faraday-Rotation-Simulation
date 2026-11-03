@@ -104,6 +104,34 @@ After updating the codebase, please run the local build, open the built-in brows
   1. That L_rod automatically clamps to L_coil when exceeded.
   2. That the safety warning triggers dynamically when high B-fields are requested.
 
+4) Fourth update
+
+Please implement Malus's Law and an analyzer/photodetector stage downstream of the Faraday rotator. Follow these visual, physics, and UI requirements:
+
+1. Add 3D Analyzer and Detector Elements:
+   - In the Three.js scene, place a circular disc representing an "Analyzer Polarizer" immediately after the exit face of the glass rod.
+   - Render a visible white/yellow line or arrow across the disc indicating its transmission axis (angle alpha).
+   - Behind the analyzer, add a small box representing the "Photodetector".
+   - The laser segment between the analyzer and the photodetector must dynamically adjust its visual opacity, brightness, and thickness proportional to the normalized transmitted intensity: I / I_0 = cos^2(alpha - theta).
+
+2. Add Interactive Analyzer Controls:
+   - In a new collapsible UI tab titled "Analyzer & Photodetector (Malus's Law)":
+     - Add a slider and numeric input for "Analyzer Angle (alpha)" ranging from 0° to 360° (step size 0.5°).
+     - Add a "Quick Align" button row: [Set to 0°], [Crossed / 90°], [Max Sensitivity / 45°].
+     - Display live numerical readouts:
+       * Transmitted Intensity Ratio: I / I_0 (as a percentage, e.g., "78.4%")
+       * Relative Angle: |alpha - theta| (in degrees)
+       * Photodetector Voltage: V_out = V_max * cos^2(alpha - theta) (assuming V_max = 5.0 V)
+
+3. Add a Live 2D Malus's Law Plot:
+   - Below or beside the controls, embed a small 2D canvas plotting the theoretical Malus's curve: y = cos^2(x - theta) for x from 0° to 180°.
+   - Render a bright highlighted marker/dot on the curve showing the current operating point based on the slider value of alpha.
+   - When the magnetic field B changes (changing theta), the entire curve should shift laterally in real-time, showing how the rotation displaces the transmission peak and extinction angles.
+
+
+After coding, run the local build, verify in the browser that rotating alpha from 0° to 90° transitions intensity smoothly from 100% to 0% at B = 0, and verify that turning on a positive B field shifts the extinction angle.
+
+
 
 
 
