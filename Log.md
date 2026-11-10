@@ -152,6 +152,32 @@ Please refactor the AC oscillation render loop in our simulation to eliminate th
 
 After implementing this refactor, test the AC simulation at both low (e.g., 5 Hz) and high (e.g., 500 Hz) frequencies, and verify that the current oscillates mathematically and visually with absolute smoothness.
 
+6) Sixth update
+
+Please make the following physical parameters, lock-in instrumentation, and noise upgrades to our Faraday Rotation simulation files:
+
+1. Update Solenoid Physics to Match Lab Manual:
+   - Set the default Solenoid Length to 0.15 m (150 mm).
+   - Set the default Number of Layers to 10.
+   - Set the default Number of Turns per Layer to 140.
+   - Set the default Glass Rod Length to 0.10 m (10 cm).
+   - Set the default Verdet Constant to 23.0 rad/(T*m).
+   - Restrict the solenoid current warning threshold: If the calculated current (I) exceeds 2.5 Amperes, display a prominent red warning banner: "⚠️ Warning: Solenoid current exceeds 2.5 A. Operating at this current in the physical laboratory will burn out the solenoid coil!"
+
+2. Add Background Noise & Laser Power Toggle:
+   - Add a toggle switch for "Laser Power" (ON/OFF).
+   - Add a slider for "Background Signal (V_bg)" from 0.0 V to 0.1 V (default 0.02 V).
+   - Update the photodetector voltage output formula to: V_pd = V_bg + V_0 * cos^2(alpha - theta) (assuming V_0 = 5.0 V when Laser is ON, and V_0 = 0.0 V when Laser is OFF).
+
+3. Add Lock-In Amplifier and Phase Shifter Panel:
+   - Add a collapsible UI section titled "Lock-In Detection Instrument".
+   - Add an interactive slider for "Reference Phase Shift (delta_phi)" ranging from 0° to 360° (step size 1°).
+   - Display a simulated "DC Voltmeter" reading that is proportional to: V_lockin = Amplitude_constant * cos(delta_phi - input_phase).
+   - When delta_phi is adjusted, the simulated voltmeter must dynamically update, allowing students to visually practice finding the zero-point (90° difference) and the maximum signal (+90° shift).
+
+After writing the code, run a local build, open the browser to verify the math updates, and confirm that the lock-in phase adjustments and solenoid limits behave accurately.
+
+
 
 
 
