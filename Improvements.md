@@ -1,25 +1,4 @@
-1) AC Current
-
-Please refactor the AC oscillation render loop in our simulation to eliminate the erratic fluctuations and stuttering in the AC current calculation. Apply these specific programmatic updates:
-
-1. Use Absolute High-Precision Elapsed Time (Instead of Delta Time):
-   - Do NOT use 'getDelta()' or volatile frame-by-frame time steps to calculate the AC sine wave phase.
-   - Use 'performance.now()' or the high-precision 'timestamp' parameter automatically passed into the requestAnimationFrame callback.
-   - Convert this absolute timestamp to seconds: absoluteTime = timestamp / 1000.0.
-   - Use this continuously running, system-stabilized absoluteTime variable inside the physics equation:
-     B_t = B_max * Math.sin(2 * Math.PI * frequency * absoluteTime)
-
-2. Implement a Physics Speed-Multiplier for High Frequencies (To Avoid Aliasing):
-   - Real 1000 Hz oscillation cannot be rendered smoothly on a 60Hz monitor because of the Nyquist limit.
-   - Introduce a visual scaling factor (e.g., 'visualTimeScale = 0.05') to slow down the 3D visual oscillation of the wave on screen so students can visually track the alternating current smoothly, while displaying the mathematically correct, unscaled "numerical frequency" in the text readouts.
-
-3. Optimize the Three.js Render Loop:
-   - Ensure we are not creating new object instances, new vectors, or executing expensive calculations inside the animate() loop. 
-   - Update only the existing vector positions/attributes of our polarization ribbon using pre-allocated arrays to keep the frame rate pinned at a smooth 60 FPS.
-
-After implementing this refactor, test the AC simulation at both low (e.g., 5 Hz) and high (e.g., 500 Hz) frequencies, and verify that the current oscillates mathematically and visually with absolute smoothness.
-
-2) Background colour changer
+1) Background colour changer
 
 Please implement a theme background color slider in our application, allowing users to transition the visual canvas background seamlessly from light to dark. Follow these requirements:
 
