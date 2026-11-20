@@ -177,6 +177,38 @@ Please make the following physical parameters, lock-in instrumentation, and nois
 
 After writing the code, run a local build, open the browser to verify the math updates, and confirm that the lock-in phase adjustments and solenoid limits behave accurately.
 
+7) Seventh update
+
+Please apply the following UI, camera positioning, and default layout fixes to our Faraday Rotation simulation codebase:
+
+1. Fix Sidebar Flexbox Crushing (CSS Fix):
+   - Locate the CSS file (or stylesheet blocks) managing our control panel sidebar layout.
+   - For the '.collapsible-section' class (the container elements for our seven collapsible <details> panels residing within '.controls-sidebar .panel-scroll-area'), apply:
+     flex-shrink: 0;
+   - Ensure the '.panel-scroll-area' container is correctly configured with:
+     overflow-y: auto;
+   - This must allow the sidebar to scroll naturally when multiple sections are expanded, preventing the browser from squishing the cards and clipping the input boxes, 2D plots, or voltmeter dials.
+
+2. Fix Eyepiece View Camera Occlusion (Three.js Fix):
+   - Locate the camera preset handler or the event listener for the 'Eyepiece View' button (typically linked to ID '#btn-camera-endon' or similar).
+   - When this preset is selected, the camera currently positions at (0, 0, 10.2) looking down the optical axis, which occludes the view with the solid black rear casing of the photodetector (positioned at z ≈ 5.05).
+   - Please implement the following programmatic solution:
+     * Position the camera *inside* the bench downstream of the analyzer, forward of the photodetector casing (e.g., move the camera position to z ≈ 4.8 looking along the negative z-axis: (0, 0, 4.8) looking towards (0, 0, 0)).
+  
+3. Optimize Initial Cognitive Load (HTML / State Fix):
+   - Locate the main HTML file (typically index.html or the core component rendering our collapsible sections).
+   - Review the seven collapsible <details> panels in our control sidebar.
+   - Remove the 'open' attribute from the <details> tags of optional or advanced diagnostic panels so they default to collapsed on page load. Specifically, collapse:
+     * "Lock-In Detection Instrument"
+     * "Laser Specifications / Polarization Options"
+     * "3D Visualization Options"
+     * "UI Settings / Simulation Theme"
+   - Keep ONLY the core experimental sections open by default on launch (e.g., "Solenoid Configuration", "Analyzer & Photodetector (Malus's Law)").
+
+After applying these fixes, please run a local build, open the built-in browser, and verify:
+  1. That you can expand all panels and scroll the sidebar smoothly without any layout crushing.
+  2. That selecting the 'Eyepiece View' gives a clear, unobstructed line of sight straight through the solenoid bore.
+  3. That only the essential parameters are visible on initial launch.
 
 
 
