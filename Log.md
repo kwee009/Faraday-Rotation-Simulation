@@ -13,7 +13,7 @@ Add HTML UI sliders for: Magnetic Field Strength (B), Rod Length (L), Verdet Con
 
 Make sure the laser arrows dynamically twist based on the formula θ = V · B · L. If B is negative, the twist should reverse.
 
-1) First update
+1) First update (Gemini)
 
 Please make the following front-end and parameter-handling updates to our Faraday Rotation simulation files. Ensure you update both the HTML UI elements and the underlying JavaScript event listeners to support these changes:
 
@@ -31,7 +31,7 @@ Please make the following front-end and parameter-handling updates to our Farada
 
 After writing the code, please run a local build, open the built-in browser to verify that the bi-directional binding works, and confirm that there are no console errors when typing or sliding.
 
-2) Second update
+2) Second update (Gemini)
 
 Please make the following updates to the Faraday Rotation simulation files. This involves changing the parameter ranges, updating the UI inputs, and expanding the underlying electromagnet physics model.
 
@@ -72,7 +72,7 @@ Please make the following updates to the Faraday Rotation simulation files. This
 
 After modifying the code, please run a local build, open the built-in browser to verify the interactive sliders, and confirm that changing the solenoid parameters dynamically updates both the calculated magnetic flux density and the 3D laser rotation. Also verify that the 3D laser oscillation corresponds correctly to the frequency and Vpp values without causing any frame-rate lag or console errors.
 
-3) Third update
+3) Third update (Gemini)
 
 Please make the following physical, logical, and UI updates to our Faraday Rotation simulation files:
 
@@ -104,7 +104,7 @@ After updating the codebase, please run the local build, open the built-in brows
   1. That L_rod automatically clamps to L_coil when exceeded.
   2. That the safety warning triggers dynamically when high B-fields are requested.
 
-4) Fourth update
+4) Fourth update (Gemini)
 
 Please implement Malus's Law and an analyzer/photodetector stage downstream of the Faraday rotator. Follow these visual, physics, and UI requirements:
 
@@ -131,7 +131,7 @@ Please implement Malus's Law and an analyzer/photodetector stage downstream of t
 
 After coding, run the local build, verify in the browser that rotating alpha from 0° to 90° transitions intensity smoothly from 100% to 0% at B = 0, and verify that turning on a positive B field shifts the extinction angle.
 
-5) Fifth update
+5) Fifth update (Gemini)
 
 Please refactor the AC oscillation render loop in our simulation to eliminate the erratic fluctuations and stuttering in the AC current calculation. Apply these specific programmatic updates:
 
@@ -152,7 +152,7 @@ Please refactor the AC oscillation render loop in our simulation to eliminate th
 
 After implementing this refactor, test the AC simulation at both low (e.g., 5 Hz) and high (e.g., 500 Hz) frequencies, and verify that the current oscillates mathematically and visually with absolute smoothness.
 
-6) Sixth update
+6) Sixth update (Gemini)
 
 Please make the following physical parameters, lock-in instrumentation, and noise upgrades to our Faraday Rotation simulation files:
 
@@ -177,7 +177,7 @@ Please make the following physical parameters, lock-in instrumentation, and nois
 
 After writing the code, run a local build, open the browser to verify the math updates, and confirm that the lock-in phase adjustments and solenoid limits behave accurately.
 
-7) Seventh update
+7) Seventh update (Gemini)
 
 Please apply the following UI, camera positioning, and default layout fixes to our Faraday Rotation simulation codebase:
 
@@ -209,6 +209,65 @@ After applying these fixes, please run a local build, open the built-in browser,
   1. That you can expand all panels and scroll the sidebar smoothly without any layout crushing.
   2. That selecting the 'Eyepiece View' gives a clear, unobstructed line of sight straight through the solenoid bore.
   3. That only the essential parameters are visible on initial launch.
+
+8) Eighth update (Antigravity)
+
+To bring the simulation to research-grade pedagogical accuracy without compromising real-time 60 FPS performance, implement the following four corrections in your codebase (primarily in src/main.js and index.html):
+
+🔧 Correction 1: Finite Multi-Layer Solenoid Field Correction Factor (κ_(geom))
+Problem: The current simulator uses the formula for an infinitely long solenoid (B = μ₀ n I), overestimating the central magnetic field by ≈ 5.8%.
+Mathematical Formulation
+Replace the infinite solenoid formula with the finite multi-layer geometry correction by pre-calculating a dimensionless geometric reduction factor, κ_(geom):
+$$\kappa_{\text{geom}} = \frac{1}{N_{\text{layers}}} \sum_{i=1}^{N_{\text{layers}}} \frac{L_{\text{coil}}}{\sqrt{L_{\text{coil}}^2 + 4 R_i^2}}$$
+
+Where the radius of each layer i is calculated as:
+Rᵢ = Rᵢₙ + (i - 1/2)Δr
+
+Δr = (R_(out) - Rᵢₙ)/(N_(layers))
+
+Implementation Plan
+Using the default laboratory dimensions (L_(coil) = 0.15 m, Rᵢₙ = 0.022 m, R_(out) = 0.0315 m):
+Pre-calculate κ_(geom) ≈ 0.942 upon initialization (or dynamically re-calculate if solenoid dimensions change).
+
+Update the central on-axis magnetic flux density (B₀) formula in updatePhysicsFromCurrent() to:
+B₀ = μ₀ · ((N_(total))/(L_(coil))) · I · κ_(geom)
+
+🔧 Correction 2: Path-Integrated Faraday Rotation
+Problem: The current code assumes a uniform step-function field profile inside the coil. In a finite solenoid, the magnetic field drops off near the edges and continues as a fringing field outside. Simply multiplying B₀ · L_(coincide) overestimates integrated rotation by ≈ 9.6% for a 10 cm glass rod.
+Mathematical Formulation
+Instead of multiplying static center-field B₀ · L_(coincide), calculate the exact analytical path integral of the axial field B_z(z) along the glass rod from -L_(rod)/2 to +L_(rod)/2:
+θ_(total) = V · B_(effective) · L_(coincide)
+
+Where the analytically integrated effective magnetic field B_(effective) is:
+$$B_{\text{effective}} = \frac{1}{L_{\text{rod}}} \int_{-L_{\text{rod}}/2}^{+L_{\text{rod}}/2} B_z(z) dz = B_{\text{inf}} \cdot \left[ \frac{\sqrt{\left(\frac{L_{\text{coil}} + L_{\text{rod}}}{2}\right)^2 + R^2} - \sqrt{\left(\frac{L_{\text{coil}} - L_{\text{rod}}}{2}\right)^2 + R^2}}{L_{\text{rod}}} \right]$$
+
+Implementation Plan
+Evaluate this closed-form equation in src/main.js. Because it is analytical, it runs in O(1) arithmetic time and introduces zero overhead to the animation render loop, while reducing calculations to <0.1% error compared to physical calibration benches.
+
+🔧 Correction 3: Non-Reciprocal Backward Optical Path Formulation
+Problem: There is currently no reverse-propagation physics logic implemented in src/main.js, meaning "Mirror Mode" (optical isolator) will falsely cancel out rotation on the return trip if implemented naively.
+Mathematical Formulation
+Faraday rotation is fundamentally non-reciprocal. Formulate the rotation using the signed wavevector dot product along the ray path:
+$$\theta(s) = \int_0^s V \left(\vec{B}(\vec{r}(s')) \cdot \hat{k}(s')\right) ds'$$
+
+where $\hat{k}$ is the unit propagation vector (+z for forward, -z for backward):
+Forward beam ($\hat{k} = +\hat{z}$): $d\vec{l} = +dz \hat{z} \implies \Delta\theta_{\text{forward}} = +VBL$
+
+Backward reflected beam ($\hat{k} = -\hat{z}$): $d\vec{l} = -dz \hat{z} \implies \Delta\theta_{\text{backward}} = +VBL$ (since both propagation direction and path integration direction invert, the double-negative maintains a positive sign relative to the magnetic field vector).
+
+Implementation Plan
+In Mirror/Isolator Mode, ensure the return path adds to the cumulative rotation instead of subtracting it:
+θ_(final) = θ_(forward) + θ_(backward) = 2 · V · B · L
+
+🔧 Correction 4: Notation & Theory Alignment
+Problem: Discrepancies exist between standard notations on the 2D dial and the theory modals, causing confusion.
+Implementation Plan
+Update index.html (line 813) to replace the confusing φφ symbol with αα to align with the analyzer transmission angle:
+I = I₀ cos²(α - θ)
+
+Explicitly annotate the 2D polar dial in the UI with: "Eyepiece Perspective (Looking Downstream)" to establish coordinate chirality clearly.
+
+
 
 
 
