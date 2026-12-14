@@ -267,6 +267,52 @@ I = I₀ cos²(α - θ)
 
 Explicitly annotate the 2D polar dial in the UI with: "Eyepiece Perspective (Looking Downstream)" to establish coordinate chirality clearly.
 
+9) Ninth update
+
+Implemented Physics & Mathematical Fixes
+
+1. Physical $1f$ Lock-In Demodulation (`F-01`)
+*   **Fundamental Harmonic Integration:** Implemented Bessel function $J_1(x)$ (using a high-precision polynomial approximation of the first kind) and replaced the static `lockinAmplitude = 2.5` mockup in `updateHUD` (`src/main.js`) with the analytical **Jacobi–Anger** fundamental harmonic response:
+    
+    $$V_{\text{lockin}} = G_{\text{LIA}} \cdot V_0 \cdot \sin(2\alpha) \cdot J_1(2\theta_{\text{ac}}) \cdot \cos(\delta_\phi - \phi_{\text{in}})$$
+
+*   **Mode Behaviors:** 
+    *   In **DC Mode** or when the laser is deactivated, $V_{\text{lockin}}$ defaults to reading `+0.000 V` with an explicit status flag (`● DC MODE (SWITCH TO AC MODE)` or `● LASER OFF (NO CARRIER)`).
+    *   In **AC Mode** (with $B_{\max} = 20\text{ mT}$):
+        *   At analyzer angle $\alpha = 0^\circ \implies V_{\text{lockin}} = +0.000\text{ V}$.
+        *   At maximum sensitivity alignment $\alpha = 45^\circ \implies V_{\text{lockin}} = +2.225\text{ V}$ at reference phase $\delta_\phi = 0^\circ$.
+        *   Adjusting the phase shifts output to `+0.000 V` at $90^\circ$ (null point), and `-2.225 V` at $180^\circ$ (full phase inversion), matching experimental bench characteristics.
+
+#### 2. 3D Eyepiece View & 2D Polar Dial Chirality Alignment (`F-02`)
+*   **Chirality Match:** Corrected the `drawDial` function in `src/main.js` so that positive angles ($\theta$ and $\alpha$) rotate **counter-clockwise** (`cx - Math.sin(angle) * r`), matching the 3D right-handed rotation about $+\vec{B}$ when viewed directly from the **Eyepiece View** (looking upstream along the $-\hat{z}$ axis).
+*   **Interface Labeling:** Updated the dial subtitle in `index.html` to clearly state: `Eyepiece Perspective (Looking Upstream)`.
+
+#### 3. AC Time-Base, Phase Continuity, & Impedance Modeling (`F-03`)
+*   **Continuous Phase Tracking:** Replaced time-step multiplication with continuous phase integration (`acVisualPhase`) in the `animate` loop in `src/main.js` to eliminate visual phase jumps when adjusting frequency. Surfaced `physicalB` in the AC HUD formulas alongside the time-scaled visual wave.
+*   **Dynamic Impedance Solver:** Replaced static zero-current defaults with `getACPeakB_mT()` and updated UI variables. Integrated solenoid self-inductance ($L_{\text{ind}}$), real-time AC impedance ($|Z| = \sqrt{R^2 + X_L^2}$), and compliance voltage ($V_{\text{pk}}$) into the `calculateCoilSpecs` and `updateElectricalAndThermalSpecs` handlers.
+
+#### 4. Strict Ampère's Law Coupling & Wire Packing Safety Checks (`F-04`, `F-07`)
+*   **Physical Co-dependence:** Fully coupled the physical calculations in `syncB_fromCurrent`, `syncCurrent_fromB`, and `onBInput`. Clamping either current ($\pm 15.000\text{ A}$) or magnetic flux density ($\pm 100.000\text{ mT}$) immediately triggers a recalibration of the other to maintain physical consistency:
+    $$B = \mu_0 n \kappa_{\text{geom}} I$$
+*   **Safety Over-Limit Warning:** Added `#solenoid-limit-validation` and a physical `#coil-packing-validation` warning overlay when the configured `N_turns_per_layer` exceeds the physical wire close-packing density threshold:
+    $$\lfloor L_{\text{solenoid}} / 0.00095 \rfloor$$
+
+#### 5. Non-Reciprocal Double-Pass Mirror Mode (`F-05`)
+*   **Optical Isolator Physics:** Added a toggleable `#check-mirror-mode` (`state.mirrorMode`) in `index.html`. 
+*   **Retro-Reflection Logic:** Programmed forward-path (`getForwardAngleAtZ`) and backward-path (`getBackwardAngleAtZ`) calculations to represent cumulative rotation:
+    $$\theta_{\text{back}}(z) = 2\theta_1 - \theta_{\text{fwd}}(z)$$
+*   **3D Assets:** Rendered a translucent mirror glass mesh (`mirrorGroup`) and added reflected backward-traveling wave ribbons (`returnArrows` / `returnRibbonMesh`) in `src/main.js`. 
+*   **Visual Proof:** Verified that double-pass activation successfully doubles total rotation on the polar dial from `+2.55°` to `+5.11°` (`[2× Mirror]`).
+
+#### 6. Notation Unification & Static Defaults (`F-06`, `F-08`)
+*   **Geometric Coincidence vs. Effective Path:** Section 3 of the HUD now displays both the geometric overlap ($L_{\text{coincide}}$) and the Biot-Savart integrated effective path ($L_{\text{eff}}$).
+*   **Symmetry and Clamping:** Wrapped the relative analyzer angle output `relDeg` to the physical $[0^\circ, 90^\circ]$ sector using $180^\circ$ polarization-axis symmetry (e.g., yielding `2.55°` at $\alpha = 180^\circ$ and `99.8%` optical transmission).
+*   **Electrical Defaults:** Aligned static HTML layouts and initial states to reflect correct baseline values:
+    *   Coil Resistance: `5.71 Ω`
+    *   Coil Current: `1.81 A`
+    *   Power Dissipation: `18.7 W`
+    *   Voltage: `5.010 V`
+
 
 
 
