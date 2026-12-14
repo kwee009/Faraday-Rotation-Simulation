@@ -271,7 +271,7 @@ Explicitly annotate the 2D polar dial in the UI with: "Eyepiece Perspective (Loo
 
 Implemented Physics & Mathematical Fixes
 
-1. Physical $1f$ Lock-In Demodulation (`F-01`)
+#### 1. Physical $1f$ Lock-In Demodulation (`F-01`)
 *   **Fundamental Harmonic Integration:** Implemented Bessel function $J_1(x)$ (using a high-precision polynomial approximation of the first kind) and replaced the static `lockinAmplitude = 2.5` mockup in `updateHUD` (`src/main.js`) with the analytical **Jacobi–Anger** fundamental harmonic response:
     
     $$V_{\text{lockin}} = G_{\text{LIA}} \cdot V_0 \cdot \sin(2\alpha) \cdot J_1(2\theta_{\text{ac}}) \cdot \cos(\delta_\phi - \phi_{\text{in}})$$
