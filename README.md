@@ -5,8 +5,6 @@ Built with **Vite + HTML5 + Three.js**.
 
 ---
 
-## 🌟 Expanded Simulation Features
-
 ### 1. High-Precision Magnetic Flux Density ($B$)
 - **Range**: $-100.000\,\text{mT}$ to $+100.000\,\text{mT}$ (3 decimal places precision, step `0.001`).
 - **Bi-directional Binding**: Both slider and numeric input field allow precision adjustment down to $1\,\mu\text{T}$ ($0.001\,\text{mT}$).
