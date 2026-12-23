@@ -1,43 +1,63 @@
-Interactive 3D Faraday Rotation Simulator
+# 3D Faraday Rotation Interactive Physics Simulator
 
-1. Introduction and Purpose
+An interactive, high-fidelity 3D simulation for Year 2 undergraduate physics laboratory students.
+Built with **Vite + HTML5 + Three.js**.
 
-This document specifies an interactive, WebGL-based three-dimensional simulation of the Faraday effect (magneto-optical rotation), built with Vite and Three.js and released under the MIT License. It is intended for Year 2 undergraduate physics laboratory courses.
+---
 
-Students use the simulation as a pre-laboratory module. It lets them visualise the rotation of a linearly polarised laser beam passing through a magnetised medium inside a solenoid before they operate the physical optical bench and electromagnet.
+## 🌟 Expanded Simulation Features
 
-2. System Features
-   
-2.1 Three-Dimensional Laser and Wavefront Visualisation
+### 1. High-Precision Magnetic Flux Density ($B$)
+- **Range**: $-100.000\,\text{mT}$ to $+100.000\,\text{mT}$ (3 decimal places precision, step `0.001`).
+- **Bi-directional Binding**: Both slider and numeric input field allow precision adjustment down to $1\,\mu\text{T}$ ($0.001\,\text{mT}$).
 
-• Polarisation vector ribbon. Instanced three-dimensional arrows show the continuous spatial rotation of the electric field vector E(z) along the propagation axis z.
+### 2. Multi-Layer Electromagnet Physics Model
+The static magnetic field is modeled physically by an adjustable multi-layer solenoid:
+$$B = \mu_0 \cdot \left(\frac{N_{\text{layers}} \cdot N_{\text{turns/layer}}}{L_{\text{solenoid}}}\right) \cdot I$$
+- **Solenoid Length ($L_{\text{solenoid}}$)**: Range $0.05\,\text{m}$ to $0.30\,\text{m}$ ($5\,\text{cm}$ to $30\,\text{cm}$). Rescales the 3D coil geometry in real-time.
+- **Number of Wire Layers ($N_{\text{layers}}$)**: Range $1$ to $10$ layers. Dynamically thickens the 3D wireframe coil.
+- **Turns per Layer ($N_{\text{turns/layer}}$)**: Range $50$ to $1000$ turns.
+- **Excitation Current ($I$)**: Range $-5.000\,\text{A}$ to $+5.000\,\text{A}$.
+- **Coupled Engine**: Adjusting current, turns, layers, or length dynamically recalculates $B$; adjusting $B$ automatically calculates the required current $I$.
 
-• Translucent optical rod and solenoid. The central glass rod is rendered inside a wireframe electromagnet.
+### 3. DC Mode vs. AC Dynamic Field Toggle
+- **`⎓ DC Mode`**:
+  - Displays the static $B$ and $I$ controls alongside solenoid parameters.
+  - Generates a steady magnetic flux density and constant polarization rotation angle $\theta$.
+- **`∿ AC Mode`**:
+  - Hides static DC field controls and activates dynamic AC modulation controls.
+  - Fluctuates the magnetic flux density sinusoidally in real time:
+    $$B(t) = B_{\text{max}} \cdot \sin(2\pi f \cdot t)$$
+    where $B_{\text{max}}$ is scaled proportionally by $V_{pp}$ from the solenoid parameters.
 
-• Optical isolator (mirror) mode. A toggleable mirror reflects the laser back through the medium, demonstrating non-reciprocity.
+### 4. AC Controls (Frequency & Peak-to-Peak Voltage)
+- **AC Frequency ($f$)**: Range $0\,\text{Hz}$ to $1000\,\text{Hz}$ (step `1`, integer precision) with quick preset chips ($1\,\text{Hz}$, $5\,\text{Hz}$, $20\,\text{Hz}$, $60\,\text{Hz}$, $1\,\text{kHz}$).
+- **Voltage Peak-to-Peak ($V_{pp}$)**: Range $0.0$ to $1.0$ (step `0.1`, 1 decimal place).
 
-2.2 Physical Solenoid Parameter Engine
+### 5. Real-Time 3D Laser Oscillation
+- In AC mode, the 3D instanced polarization arrows, twisted ribbon, and end-on protractor needle oscillate continuously back and forth at frequency $f$.
+- The solenoid coil glow pulses smoothly between positive (amber gold) and reversed (red) current states.
+- The live formula callout and detector transmission $I(t)/I_0 = \cos^2(\theta(t) - \varphi)$ dynamically update in real time with zero frame-rate lag.
 
-The simulator treats the magnetic flux density B as a quantity derived from the physical coil, not as an arbitrary constant. The user configures three coil properties, solenoid length, number of wire layers and number of wire turns per layer. The field is computed in real time over a range of −100 mT to +100 mT, adjustable to three decimal places (resolution 0.001 mT).
+---
 
-3. User Interface
-   
-Every adjustable parameter is bound in both directions to two controls: an interactive HTML5 slider and a numeric text box. Students can therefore either explore a parameter continuously or enter an exact experimental value, and each control updates the other.
+## 🚀 Running the Project
 
-4. Installation and Setup
-   
-4.1 Prerequisites
+### Development Server
+```bash
+npm run dev
+```
+Open [http://localhost:5173](http://localhost:5173) in your browser.
 
-• Node.js, version 18.x or later recommended
+### Production Build
+```bash
+npm run build
+npm run preview
+```
 
-• npm or yarn
+### Automated Verification Test
+```bash
+node test-browser.js
+```
+Runs a headless Edge browser test verifying bi-directional binding, solenoid formula calculations, AC oscillation, and 0 console errors.
 
-4.2 Local Setup
-
-Clone the repository and change into its directory. The repository address below is a placeholder from the source and should be replaced with the actual one.
-
-git clone https://github.com/your-username/faraday-rotation-simulation.git
-
-cd faraday-rotation-simulation
-
-The source README ends at this step, so any further instructions (installing dependencies and starting the Vite development server) are not included here.
