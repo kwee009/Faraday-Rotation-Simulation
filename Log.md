@@ -267,7 +267,7 @@ I = I₀ cos²(α - θ)
 
 Explicitly annotate the 2D polar dial in the UI with: "Eyepiece Perspective (Looking Downstream)" to establish coordinate chirality clearly.
 
-9) Ninth update
+9) Ninth update (Antigravity)
 
 Implemented Physics & Mathematical Fixes
 
@@ -312,6 +312,37 @@ Implemented Physics & Mathematical Fixes
     *   Coil Current: `1.81 A`
     *   Power Dissipation: `18.7 W`
     *   Voltage: `5.010 V`
+
+10) Tenth update (Antigravity)
+
+### Priority 1 — Physics Fixes (`C-01`, `H-02`, `H-04`)
+
+1. **Lock-In $1f$ Sign Preservation & Auto-Ranging Voltmeter (`C-01`)** — `src/main.js`, `index.html`
+   * Removed `Math.abs(...)` from `thetaAcRad` so flipping $V$ from `+23` to `-23` correctly flips the $1f$ lock-in voltage polarity (`+2.225 V` → `-2.225 V`).
+   * Added auto-ranging full-scale selection (`±2.5V`, `±5V`, `±10V`, `±25V`, `±50V`) with live `#meter-scale-labels` updates. At $B = 100\text{ mT}$, $V = 150\text{ rad/T}\cdot\text{m}$, $\alpha = 45^\circ$, the meter scales to `±25V` and displays `+18.668 V` with the needle at `87.3%` instead of pegging off-scale.
+
+2. **Mirror Mode Beam Termination (`H-02`)** — `src/main.js`
+   * In Mirror Mode, the forward laser beam, arrows, and ribbon now terminate cleanly at the retro-mirror (`mirrorZ = getRodExitZ()`) in both the 3D scene and the 2D fallback canvas, rather than passing through into the downstream analyzer.
+   * Added the reflected cyan return beam and polarization arrows to `drawFallback2DBench()` so 2D fallback mode also displays double-pass reflection.
+
+3. **AC Zero-Frequency Reset & Drive Label (`H-04`)** — `src/main.js`, `index.html`
+   * Setting AC frequency to `0 Hz` now resets `acVisualPhase = 0` so `Visual B(t)` reads `+0.00 mT` (matching `physicalB`) instead of freezing at an arbitrary phase angle.
+   * Updated the AC callout header to `AC Dynamic Field B(t) — Current-Regulated` to match the constant-current compliance model.
+
+### Priority 2 — 3D Bench & Visual Fixes (`H-01`, `M-01`, `H-03`)
+
+1. **Dynamic Bench Geometry & Safe Eyepiece View (`H-01`)** — `src/main.js`
+   * `getAnalyzerZ()` now uses `Math.max(getRodExitZ(), getSolenoidExitZ()) + 0.95` so the analyzer and photodetector never sit inside the solenoid coil (verified at $L_{\text{coil}} = 0.300\text{ m}$, $L_{\text{rod}} = 0.050\text{ m}$).
+   * `railMesh` and `slotMesh` resize dynamically (`Math.max(18.5, getDetectorZ() * 2 + 2.2)`) and update on both rod and solenoid length changes so the photodetector never overhangs the rail.
+   * **Eyepiece View** now positions the camera at `getAnalyzerZ() + 1.55` (verified `camZ = 8.5` at max $L_{\text{rod}} = L_{\text{coil}} = 0.300\text{ m}$), staying downstream of the analyzer and rod exit and in front of the photodetector casing.
+
+2. **Polar Dial Legend Color Fix (`M-01`)** — `src/style.css`
+   * Changed `.dot-analyzer` from `#38bdf8` (cyan) to `#fef08a` (yellow) to match the 3D and 2D analyzer axes.
+
+3. **Background Color Slider & Adaptive Contrast (`H-03`)** — `index.html`, `src/main.js`
+   * Added a **Background Color (Black → White)** slider (`#slider-bg-color`, `0%` = `#000000` to `100%` = `#ffffff`, default `5%` = `#0a0d14`) inside **3D Visualization**.
+   * Automatically adjusts `scene.background`, `scene.fog`, beam core color, rod transparency/color, coil line color, ambient lighting, and 2D fallback labels so the setup stays legible across pure black to pure white.
+
 
 
 
