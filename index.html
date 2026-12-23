@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faraday Rotation 3D Physics Simulator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='9' fill='%2338bdf8'/></svg>" />
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Header Bar -->
+    <header class="app-header">
+      <div class="header-branding">
+        <div class="logo-badge">
+          <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 3v18"/>
+            <path d="m3.5 15.5 17-7"/>
+            <path d="m3.5 8.5 17 7"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Faraday Rotation 3D Simulator</h1>
+          <p class="subtitle">Physics Laboratory • Magneto-Optical Non-Reciprocity (θ = 𝒱 · ∫ B(z) dz)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-camera-perspective" class="btn-chip active" title="3D Laboratory Bench Perspective">3D Bench</button>
+        <button id="btn-camera-endon" class="btn-chip" title="Look straight down optical axis (Polarimeter View)">Eyepiece View</button>
+        <button id="btn-camera-side" class="btn-chip" title="Side Profile">Side View</button>
+        <button id="btn-camera-top" class="btn-chip" title="Top View">Top View</button>
+        <button id="btn-help-modal" class="btn-chip btn-icon" title="Physics Theory & Manual">
+          <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Lab Manual & Guide
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Live HUD (Top Right) -->
+    <div class="hud-readout-card">
+      <div class="hud-header">
+        <span class="hud-label">POLARIZATION ROTATION</span>
+        <span id="rotation-direction-badge" class="badge badge-pos">Right-Handed about +B (+θ)</span>
+      </div>
+      <div class="hud-angle-display">
+        <span id="display-theta-deg" class="primary-value">+2.55°</span>
+        <span id="display-theta-rad" class="secondary-value">0.045 rad</span>
+      </div>
+      <div class="hud-formula-box">
+        <div class="formula-title">Faraday Law Equation (Biot-Savart Path Integral):</div>
+        <div class="formula-math">θ = 𝒱 · ∫ B(z) dz = 𝒱 · B_center · L_eff</div>
+        <div id="formula-breakdown" class="formula-breakdown">
+          θ = (23.0 rad/T·m) · (+20.000 mT [0.0200 T]) · (0.0969 m [eff. path]) = 0.045 rad (+2.55°)
+        </div>
+      </div>
+    </div>
+
+    <!-- Polar Protractor Circular Dial (Bottom Right) -->
+    <div class="polar-dial-card">
+      <div class="dial-title">End-On Polarization State</div>
+      <div class="dial-subtitle">Eyepiece Perspective (Looking Upstream)</div>
+      <div class="dial-container">
+        <canvas id="dial-canvas" width="180" height="180"></canvas>
+      </div>
+      <div class="dial-legend">
+        <span class="legend-item"><span class="color-dot dot-initial"></span>Initial (0°)</span>
+        <span class="legend-item"><span class="color-dot dot-rotated"></span>Rotated (θ)</span>
+        <span class="legend-item"><span class="color-dot dot-analyzer"></span>Analyzer (α)</span>
+      </div>
+      <div class="photodetector-intensity">
+        <span class="label">Detector Transmission (I/I₀):</span>
+        <span id="transmission-val" class="val">100.0%</span>
+      </div>
+      <div class="transmission-bar-bg">
+        <div id="transmission-bar-fill" class="transmission-bar-fill" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- Floating Interactive Controls Sidebar (Left) with Collapsible Thematic Sections -->
+    <aside class="controls-sidebar">
+      <div class="panel-header">
+        <h2>Experimental Controls</h2>
+        <button id="btn-reset-params" class="btn-text" title="Reset all parameters to defaults">Reset Defaults</button>
+      </div>
+
+      <div class="panel-scroll-area">
+
+        <!-- SECTION 1: Magnetic Field & AC/DC Settings -->
+        <details class="collapsible-section" id="section-field-mode" open>
+          <summary class="section-summary">
+            <span class="summary-title"><span class="sec-icon">⚡</span> Field & Power Drive</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="section-content">
+            <!-- Dynamic Safety Warning Banner -->
+            <div id="safety-warning-banner" class="safety-banner safe">
+              <span class="safety-icon">✅</span>
+              <span class="safety-text">Operating within safe laboratory thermal limits (I ≤ 2.5 A).</span>
+            </div>
+
+            <!-- Field Mode Switcher (DC vs AC) -->
+            <div class="mode-toggle-group">
+              <div class="mode-toggle-title">Magnetic Field Mode</div>
+              <div class="mode-toggle-buttons">
+                <button type="button" id="btn-mode-dc" class="btn-mode active" title="Static Direct Current Magnetic Field">
+                  <span class="mode-icon">⎓</span> DC Mode
+                </button>
+                <button type="button" id="btn-mode-ac" class="btn-mode" title="Sinusoidal Alternating Current Magnetic Field">
+                  <span class="mode-icon">∿</span> AC Mode
+                </button>
+              </div>
+            </div>
+
+            <!-- DC Mode Controls: Static Magnetic Field B & Current I -->
+            <div id="dc-mode-controls" class="dc-controls-wrapper">
+              <!-- Magnetic Flux Density (B) [-100.000 to +100.000 mT, step 0.001] -->
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="slider-B">
+                    <span class="symbol">B</span> Magnetic Flux Density
+                  </label>
+                  <span id="val-B" class="val-badge">+20.000 mT</span>
+                </div>
+                <div class="slider-wrapper">
+                  <div class="slider-with-input">
+                    <input type="range" id="slider-B" min="-100" max="100" step="0.001" value="20.000" />
+                    <div class="num-input-wrap">
+                      <input type="number" id="input-B" min="-100" max="100" step="0.001" value="20.000" />
+                      <span class="num-unit">mT</span>
+                    </div>
+                  </div>
+                  <div class="range-ticks">
+                    <span>-100 mT</span>
+                    <span>-50 mT</span>
+                    <span>0 mT</span>
+                    <span>+50 mT</span>
+                    <span>+100 mT</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Excitation Current (I) -->
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="slider-I">
+                    <span class="symbol">I</span> Coil Current
+                  </label>
+                  <span id="val-I" class="val-badge">+1.811 A</span>
+                </div>
+                <div class="slider-wrapper">
+                  <div class="slider-with-input">
+                    <input type="range" id="slider-I" min="-15.000" max="15.000" step="0.001" value="1.811" />
+                    <div class="num-input-wrap">
+                      <input type="number" id="input-I" min="-15.000" max="15.000" step="0.001" value="1.811" />
+                      <span class="num-unit">A</span>
+                    </div>
+                  </div>
+                  <div class="range-ticks">
+                    <span>-15 A</span>
+                    <span>-7.5 A</span>
+                    <span>0 A</span>
+                    <span>+7.5 A</span>
+                    <span>+15 A</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AC Mode Controls (Frequency & Vpp) -->
+            <div id="ac-mode-controls" class="ac-controls-wrapper" style="display: none;">
+              <!-- AC Live Callout -->
+              <div class="ac-live-callout">
+                <div class="ac-live-title">AC Dynamic Field B(t) — Current-Regulated</div>
+                <div id="val-ac-B-live" class="ac-live-value">B(t): +0.000 mT</div>
+                <div class="ac-level-bar-bg">
+                  <div id="ac-level-bar-fill" class="ac-level-bar-fill"></div>
+                </div>
+              </div>
+
+              <!-- AC Frequency (f) [0 to 1000 Hz, step 1] -->
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="slider-frequency">
+                    <span class="symbol">f</span> AC Frequency
+                  </label>
+                  <span id="val-frequency" class="val-badge">5 Hz</span>
+                </div>
+                <div class="slider-wrapper">
+                  <div class="slider-with-input">
+                    <input type="range" id="slider-frequency" min="0" max="1000" step="1" value="5" />
+                    <div class="num-input-wrap">
+                      <input type="number" id="input-frequency" min="0" max="1000" step="1" value="5" />
+                      <span class="num-unit">Hz</span>
+                    </div>
+                  </div>
+                  <div class="range-ticks">
+                    <span>0 Hz</span>
+                    <span>250 Hz</span>
+                    <span>500 Hz</span>
+                    <span>750 Hz</span>
+                    <span>1000 Hz</span>
+                  </div>
+                  <div class="quick-freq-chips">
+                    <button type="button" class="chip-freq" data-freq="1">1 Hz</button>
+                    <button type="button" class="chip-freq active" data-freq="5">5 Hz</button>
+                    <button type="button" class="chip-freq" data-freq="20">20 Hz</button>
+                    <button type="button" class="chip-freq" data-freq="60">60 Hz</button>
+                    <button type="button" class="chip-freq" data-freq="1000">1 kHz</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AC Drive Amplitude Scale (0.0 to 1.0, step 0.1) -->
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label for="slider-vpp">
+                    <span class="symbol">A_ac</span> AC Drive Scale
+                  </label>
+                  <span id="val-vpp" class="val-badge">1.00 (100%)</span>
+                </div>
+                <div class="slider-wrapper">
+                  <div class="slider-with-input">
+                    <input type="range" id="slider-vpp" min="0.0" max="1.0" step="0.1" value="1.0" />
+                    <div class="num-input-wrap">
+                      <input type="number" id="input-vpp" min="0.0" max="1.0" step="0.1" value="1.0" />
+                      <span class="num-unit">×I</span>
+                    </div>
+                  </div>
+                  <div class="range-ticks">
+                    <span>0.0</span>
+                    <span>0.2</span>
+                    <span>0.4</span>
+                    <span>0.6</span>
+                    <span>0.8</span>
+                    <span>1.0</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Ampère Clamp Validation Message -->
+            </div>
+            <div id="solenoid-limit-validation" class="validation-msg hidden">
+              <span class="msg-icon">⚠️</span>
+              <span id="solenoid-limit-text" class="msg-text">Current/Field clamped to physical hardware limits.</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 2: Solenoid Configuration -->
+        <details class="collapsible-section" id="section-solenoid" open>
+          <summary class="section-summary">
+            <span class="summary-title"><span class="sec-icon">🧲</span> Solenoid Electromagnet</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="section-content">
+            <!-- Solenoid Length (L_solenoid) -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-L-solenoid">
+                  <span class="symbol">Lₛ</span> Solenoid Length (L_coil)
+                </label>
+                <span id="val-L-solenoid" class="val-badge">15.0 cm (0.150 m)</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-L-solenoid" min="0.05" max="0.30" step="0.005" value="0.150" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-L-solenoid" min="0.05" max="0.30" step="0.005" value="0.150" />
+                    <span class="num-unit">m</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>5 cm</span>
+                  <span>10 cm</span>
+                  <span>15 cm</span>
+                  <span>20 cm</span>
+                  <span>30 cm</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Number of Wire Layers (N_layers) -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-N-layers">
+                  <span class="symbol">Nₗ</span> Wire Layers
+                </label>
+                <span id="val-N-layers" class="val-badge">10 layers</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-N-layers" min="1" max="10" step="1" value="10" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-N-layers" min="1" max="10" step="1" value="10" />
+                    <span class="num-unit">layers</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>1</span>
+                  <span>3</span>
+                  <span>5</span>
+                  <span>8</span>
+                  <span>10</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Turns per Layer (N_turns_per_layer) [Capped at 500 max] -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-N-turns">
+                  <span class="symbol">Nₜ</span> Turns per Layer (max 500)
+                </label>
+                <span id="val-N-turns" class="val-badge">140 turns (1400 total)</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-N-turns" min="50" max="500" step="10" value="140" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-N-turns" min="50" max="500" step="10" value="140" />
+                    <span class="num-unit">turns</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>50</span>
+                  <span>150</span>
+                  <span>250</span>
+                  <span>350</span>
+                  <span>500</span>
+                </div>
+              </div>
+              <div id="coil-packing-validation" class="validation-msg hidden">
+                <span class="msg-icon">⚠️</span>
+                <span id="coil-packing-text" class="msg-text">Wire turns exceed single-layer close-packing capacity.</span>
+              </div>
+            </div>
+
+            <!-- Solenoid Electrical & Thermal Specifications Card -->
+            <div class="electrical-spec-card">
+              <div class="spec-row">
+                <span class="spec-label">Total Turns / Inductance:</span>
+                <span id="spec-total-turns" class="spec-val">1400 turns (36.9 mH)</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Coil Resistance (Cu):</span>
+                <span id="spec-coil-R" class="spec-val">5.71 Ω</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Required Current:</span>
+                <span id="spec-current-I" class="spec-val highlight">1.81 A</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Power Dissipation (I²R):</span>
+                <span id="spec-power-P" class="spec-val highlight">18.7 W</span>
+              </div>
+              <div class="spec-row" id="spec-ac-impedance-row" style="display: none;">
+                <span class="spec-label">AC Impedance |Z| / V_pk:</span>
+                <span id="spec-ac-impedance" class="spec-val">5.83 Ω / 10.56 V</span>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 3: Optical Medium & Detection -->
+        <details class="collapsible-section" id="section-medium" open>
+          <summary class="section-summary">
+            <span class="summary-title"><span class="sec-icon">🔬</span> Optical Medium & Detection</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="section-content">
+            <!-- Rod Length (L_rod) with Clamping Constraint -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-L">
+                  <span class="symbol">L</span> Glass Rod Length (L_rod)
+                </label>
+                <span id="val-L" class="val-badge">10.0 cm (0.100 m)</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-L" min="0.05" max="0.30" step="0.005" value="0.100" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-L" min="0.05" max="0.30" step="0.005" value="0.100" />
+                    <span class="num-unit">m</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>5 cm</span>
+                  <span>10 cm</span>
+                  <span>15 cm</span>
+                  <span>20 cm</span>
+                  <span>30 cm</span>
+                </div>
+              </div>
+              <!-- Structural Constraint Validation Warning -->
+              <div id="rod-length-validation" class="validation-msg hidden">
+                <span class="msg-icon">⚠️</span>
+                <span id="rod-validation-text" class="msg-text">Rod length clamped to coil length (L_rod ≤ L_coil).</span>
+              </div>
+            </div>
+
+            <!-- Overlapping Active Coincidence Length & Biot-Savart Effective Path -->
+            <div class="overlap-stat">
+              <span class="label">Geometric Overlap (L_coincide):</span>
+              <span id="val-L-coincide" class="val-pill">10.0 cm (0.100 m)</span>
+            </div>
+            <div class="overlap-stat">
+              <span class="label">Biot-Savart Eff. Path (L_eff):</span>
+              <span id="val-L-eff" class="val-pill">9.69 cm (0.0969 m)</span>
+            </div>
+
+            <!-- Non-Reciprocal Mirror Mode Toggle -->
+            <div class="checkbox-row" style="margin-top: 4px;">
+              <label class="switch-container">
+                <input type="checkbox" id="check-mirror-mode" />
+                <span class="switch-slider"></span>
+                <span class="switch-label">Mirror Mode (Double-Pass 2θ Non-Reciprocal)</span>
+              </label>
+            </div>
+
+            <!-- Verdet Constant (V) -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-V">
+                  <span class="symbol">𝒱</span> Verdet Constant
+                </label>
+                <span id="val-V" class="val-badge">23.0 rad/T·m</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-V" min="-150" max="150" step="1" value="23" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-V" min="-150" max="150" step="1" value="23" />
+                    <span class="num-unit">rad/T·m</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>-150</span>
+                  <span>-75</span>
+                  <span>0</span>
+                  <span>+75</span>
+                  <span>+150</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 4: Analyzer & Photodetector (Malus's Law) -->
+        <details class="collapsible-section" id="section-analyzer" open>
+          <summary class="section-summary">
+            <span class="summary-title"><span class="sec-icon">📐</span> Analyzer & Photodetector (Malus's Law)</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="section-content">
+            <!-- Analyzer Angle (alpha) [0° to 360°, step 0.5°] -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-analyzer">
+                  <span class="symbol">α</span> Analyzer Angle (α)
+                </label>
+                <span id="val-analyzer" class="val-badge">0.0°</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-analyzer" min="0" max="360" step="0.5" value="0.0" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-analyzer" min="0" max="360" step="0.5" value="0.0" />
+                    <span class="num-unit">deg</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>0°</span>
+                  <span>90°</span>
+                  <span>180°</span>
+                  <span>270°</span>
+                  <span>360°</span>
+                </div>
+              </div>
+              <!-- Quick Align Button Row -->
+              <div class="btn-quick-row" style="margin-top: 6px;">
+                <button type="button" id="btn-set-0" class="btn-preset-sm" title="Set analyzer transmission axis to 0°">Set to 0°</button>
+                <button type="button" id="btn-set-90" class="btn-preset-sm" title="Set analyzer transmission axis to 90° (Crossed / Extinction at B=0)">Crossed / 90°</button>
+                <button type="button" id="btn-set-45" class="btn-preset-sm" title="Set analyzer transmission axis to 45° (Maximum Sensitivity / Slope)">Max Sensitivity / 45°</button>
+              </div>
+              <div class="btn-quick-row" style="margin-top: 4px;">
+                <button type="button" id="btn-align-analyzer" class="btn-preset-sm" title="Align analyzer with rotated polarization angle θ (Maximum Transmission)">Align to θ (Max I)</button>
+                <button type="button" id="btn-cross-analyzer" class="btn-preset-sm" title="Set analyzer crossed with θ (Extinction / Zero Transmission)">Cross to θ (Extinction)</button>
+              </div>
+            </div>
+
+            <!-- Live Numerical Readouts Card -->
+            <div class="malus-readout-card">
+              <div class="malus-readout-row">
+                <span class="malus-readout-label">Transmitted Intensity Ratio (I / I₀):</span>
+                <span id="malus-transmission-pct" class="malus-readout-val highlight">100.0%</span>
+              </div>
+              <div class="transmission-bar-bg" style="margin: 2px 0 4px 0;">
+                <div id="malus-bar-fill" class="transmission-bar-fill" style="width: 100%;"></div>
+              </div>
+              <div class="malus-readout-row">
+                <span class="malus-readout-label">Relative Axis Angle (|α − θ|):</span>
+                <span id="malus-relative-angle" class="malus-readout-val">2.55°</span>
+              </div>
+              <div class="malus-readout-row">
+                <span class="malus-readout-label">Photodetector Voltage (V_pd):</span>
+                <span id="malus-voltage-out" class="malus-readout-val highlight">5.010 V</span>
+              </div>
+              <div class="formula-breakdown" id="malus-pd-breakdown" style="margin-top: 4px; font-size: 10px;">
+                V_pd = 0.020 V + 5.000 V · cos²(0.0° − 2.55°) = 5.010 V
+              </div>
+            </div>
+
+            <!-- Background Noise Signal (V_bg) [0.0 V to 0.1 V, default 0.02 V] -->
+            <div class="control-group" style="margin-top: 6px;">
+              <div class="control-label-row">
+                <label for="slider-v-bg">
+                  <span class="symbol">V_bg</span> Background Signal (V_bg)
+                </label>
+                <span id="val-v-bg" class="val-badge">0.020 V</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-v-bg" min="0.000" max="0.100" step="0.001" value="0.020" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-v-bg" min="0.000" max="0.100" step="0.001" value="0.020" />
+                    <span class="num-unit">V</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>0.00 V</span>
+                  <span>0.025 V</span>
+                  <span>0.05 V</span>
+                  <span>0.075 V</span>
+                  <span>0.10 V</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live 2D Malus's Law Plot -->
+            <div class="malus-plot-wrapper">
+              <div class="malus-plot-header">
+                <span>Malus's Law: I(α) = I₀ · cos²(α − θ)</span>
+                <span id="malus-peak-badge" style="color: var(--accent-cyan); font-family: var(--font-mono);">Peak: 0.0°</span>
+              </div>
+              <canvas id="malus-canvas" class="malus-plot-canvas" width="280" height="110"></canvas>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION: Lock-In Detection Instrument -->
+        <details class="collapsible-section" id="section-lockin">
+          <summary class="section-summary">
+            <span class="summary-title"><span class="sec-icon">📟</span> Lock-In Detection Instrument</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="section-content">
+            <div class="lockin-info-callout">
+              <div class="lockin-info-header">1f Phase-Sensitive Demodulation</div>
+              <div class="lockin-info-text">
+                Detects modulated AC Faraday signals amidst DC noise by multiplying photodiode output with a reference wave at <em>f</em>:
+                <code>V_lockin = G·V₀·sin(2α)·J₁(2θ_ac)·cos(δ_φ − φ_in)</code>. DC mode and <code>V_bg</code> are rejected!
+              </div>
+            </div>
+
+            <!-- Simulated DC Voltmeter Panel -->
+            <div class="voltmeter-card">
+              <div class="voltmeter-header">
+                <div class="voltmeter-brand">SIMULATED DC VOLTMETER</div>
+                <div id="voltmeter-status-pill" class="voltmeter-status-pill off">● DC MODE (NO AC CARRIER)</div>
+              </div>
+              <div class="voltmeter-display">
+                <div class="voltmeter-digits" id="val-lockin-voltage">+0.000 V</div>
+                <div class="voltmeter-sub" id="val-lockin-sub">Requires AC Mode &amp; α ≠ 0°/90° for 1f carrier</div>
+              </div>
+
+              <!-- Analog Center-Zero Dial / Needle Meter -->
+              <div class="meter-bar-container">
+                <div class="meter-scale-labels" id="meter-scale-labels">
+                  <span>-2.5V</span>
+                  <span>-1.25V</span>
+                  <span>0V</span>
+                  <span>+1.25V</span>
+                  <span>+2.5V</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-center-mark"></div>
+                  <div id="meter-needle" class="meter-needle" style="left: 100%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reference Phase Shift (delta_phi) [0° to 360°, step 1°] -->
+            <div class="control-group" style="margin-top: 10px;">
+              <div class="control-label-row">
+                <label for="slider-lockin-phase">
+                  <span class="symbol">δ_φ</span> Reference Phase Shift (δ_φ)
+                </label>
+                <span id="val-lockin-phase" class="val-badge">0°</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-lockin-phase" min="0" max="360" step="1" value="0" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-lockin-phase" min="0" max="360" step="1" value="0" />
+                    <span class="num-unit">deg</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>0°</span>
+                  <span>90°</span>
+                  <span>180°</span>
+                  <span>270°</span>
+                  <span>360°</span>
+                </div>
+              </div>
+              <!-- Quick Phase Alignment Buttons -->
+              <div class="btn-quick-row" style="margin-top: 6px;">
+                <button type="button" id="btn-phase-0" class="btn-preset-sm" title="Align in-phase: δ_φ = 0° (Maximum positive signal)">Max (0°)</button>
+                <button type="button" id="btn-phase-90" class="btn-preset-sm" title="Quadrature null: δ_φ = 90° (Zero-point difference)">Zero Null (90°)</button>
+                <button type="button" id="btn-phase-180" class="btn-preset-sm" title="Reversed phase: δ_φ = 180° (Maximum negative signal)">Inverted (180°)</button>
+                <button type="button" id="btn-phase-270" class="btn-preset-sm" title="Quadrature null: δ_φ = 270° (Zero-point difference)">Zero Null (270°)</button>
+              </div>
+            </div>
+
+            <!-- Formula Breakdown for Lock-in -->
+            <div id="lockin-formula-breakdown" class="lockin-formula">
+              V_lockin = (2.500 V) · cos(0° − 0°) = +2.500 V
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 5: Laser Beam Parameters -->
+        <details class="collapsible-section" id="section-laser">
+          <summary class="section-summary">
+            <span class="summary-title"><span class="sec-icon">🔴</span> Laser Source</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="section-content">
+            <!-- Laser Power (ON / OFF) Toggle Switch -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="check-laser-power">
+                  <span class="symbol">⚡</span> Laser Power
+                </label>
+                <span id="val-laser-power" class="val-badge badge-pos">ON (V₀ = 5.0 V)</span>
+              </div>
+              <div class="checkbox-row" style="margin-top: 4px;">
+                <label class="switch-container">
+                  <input type="checkbox" id="check-laser-power" checked />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label">Diode Laser Emission: <strong id="lbl-laser-status">Active (5.0 V)</strong></span>
+                </label>
+              </div>
+            </div>
+            <!-- Laser Wavelength (λ) -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-lambda">
+                  <span class="symbol">λ</span> Laser Wavelength
+                </label>
+                <span id="val-lambda" class="val-badge">633 nm (He-Ne Red)</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-lambda" min="400" max="750" step="1" value="633" class="spectrum-slider" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-lambda" min="400" max="750" step="1" value="633" />
+                    <span class="num-unit">nm</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>400nm</span>
+                  <span>500nm</span>
+                  <span>600nm</span>
+                  <span>700nm</span>
+                  <span>750nm</span>
+                </div>
+              </div>
+              <div class="laser-presets">
+                <button class="btn-laser" data-wl="405" style="--laser-c: #7826ff;">405 nm (Violet)</button>
+                <button class="btn-laser" data-wl="532" style="--laser-c: #00ff4c;">532 nm (Green)</button>
+                <button class="btn-laser active" data-wl="633" style="--laser-c: #ff2a2a;">633 nm (He-Ne)</button>
+                <button class="btn-laser" data-wl="680" style="--laser-c: #c70000;">680 nm (Diode)</button>
+              </div>
+              <div class="checkbox-row">
+                <label class="switch-container">
+                  <input type="checkbox" id="check-dispersion" checked />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label">Wavelength Dispersion: 𝒱(λ) ∝ 1/λ²</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- SECTION 6: 3D Visualization Options -->
+        <details class="collapsible-section" id="section-visual">
+          <summary class="section-summary">
+            <span class="summary-title"><span class="sec-icon">👁️</span> 3D Visualization</span>
+            <span class="chevron">▼</span>
+          </summary>
+          <div class="section-content">
+            <!-- Scene Background Color (Black to White) -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-bg-color">Background Color (Black → White)</label>
+                <span id="val-bg-color" class="val-badge">5% (#0a0d14)</span>
+              </div>
+              <div class="slider-wrapper">
+                <input type="range" id="slider-bg-color" min="0" max="100" step="1" value="5" />
+                <div class="range-ticks">
+                  <span>Black</span>
+                  <span>25%</span>
+                  <span>50%</span>
+                  <span>75%</span>
+                  <span>White</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Arrow Density Control [10 to 100, step 10] with Bi-directional Binding -->
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="slider-arrow-count">Polarization Arrow Density</label>
+                <span id="val-arrow-count" class="val-badge">60 arrows</span>
+              </div>
+              <div class="slider-wrapper">
+                <div class="slider-with-input">
+                  <input type="range" id="slider-arrow-count" min="10" max="100" step="10" value="60" />
+                  <div class="num-input-wrap">
+                    <input type="number" id="input-arrow-count" min="10" max="100" step="10" value="60" />
+                    <span class="num-unit">arrows</span>
+                  </div>
+                </div>
+                <div class="range-ticks">
+                  <span>10</span>
+                  <span>30</span>
+                  <span>50</span>
+                  <span>70</span>
+                  <span>100</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3D Display & Wave Visualization Toggles -->
+            <div class="control-group">
+              <div class="checkbox-stack">
+                <label class="switch-container">
+                  <input type="checkbox" id="check-wave-animation" checked />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label">Continuous Laser Wave Flow</span>
+                </label>
+                <label class="switch-container">
+                  <input type="checkbox" id="check-ribbon" checked />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label">Twisted Polarization Ribbon</span>
+                </label>
+                <label class="switch-container">
+                  <input type="checkbox" id="check-wireframe-coil" checked />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label">Wireframe Electromagnet Coil</span>
+                </label>
+                <label class="switch-container">
+                  <input type="checkbox" id="check-bfield-lines" checked />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label">B-Field Flux Vectors in Bore</span>
+                </label>
+                <label class="switch-container">
+                  <input type="checkbox" id="check-slow-mo" />
+                  <span class="switch-slider"></span>
+                  <span class="switch-label">Slow Motion Propagation</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+      </div>
+    </aside>
+
+    <!-- Lab Guide / Theory Modal Dialog -->
+    <div id="theory-modal" class="modal-backdrop hidden">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2>Faraday Rotation Laboratory Guide & Physics Manual</h2>
+          <button id="btn-close-modal" class="btn-icon-close">&times;</button>
+        </div>
+        <div class="modal-content">
+          <section>
+            <h3>1. Physical Background & Lab Objective</h3>
+            <p>
+              In this experiment, you will observe the <strong>Faraday Effect</strong>: the rotation of the plane of linear polarization when light propagates through an optical medium immersed in an axial magnetic field B.
+            </p>
+          </section>
+
+          <section>
+            <h3>2. The Governing Law &amp; Finite Solenoid Path Integral</h3>
+            <div class="formula-callout">
+              θ = 𝒱 · ∫ B_z(z) dz = 𝒱 · B_center · L_eff  (×2 in Mirror Mode)
+            </div>
+            <ul>
+              <li><strong>θ</strong>: Angle of rotation of the plane of polarization. Defined strictly as <em>right-handed about the +B vector</em>, matching the angular circulation of the coil excitation current.</li>
+              <li><strong>𝒱</strong>: <em>Verdet constant</em> of the material (in rad/(T·m)). Diamagnetic media have 𝒱 &gt; 0, paramagnetic have 𝒱 &lt; 0.</li>
+              <li><strong>B_center</strong>: Axial magnetic flux density at the coil center.</li>
+              <li><strong>L_eff vs. L_coincide</strong>: Geometric overlap is <code>L_coincide = min(L_rod, L_coil)</code> (with UI constraint L_rod ≤ L_coil). Integrating the true finite-solenoid Biot–Savart field over the rod yields the effective path <code>L_eff</code>.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h3>3. Magneto-Optical Non-Reciprocity</h3>
+            <p>
+              Unlike natural optical activity (e.g., sugar solutions), Faraday rotation is <strong>non-reciprocal</strong>. Because the rotation direction is determined by the external magnetic field vector B rather than the wavevector k, reflecting the beam back through the medium doubles the rotation instead of canceling it. This non-reciprocal property is the foundation of optical isolators and optical circulators used in telecommunications.
+            </p>
+          </section>
+
+          <section>
+            <h3>4. Solenoid Physics & Copper Heating</h3>
+            <div class="formula-callout">
+              B_center = μ₀ · [ (N_layers · N_turns/layer) / L_solenoid ] · I · κ_geom
+            </div>
+            <p>
+              The magnetic field inside the solenoid is generated by current <em>I</em> circulating through total turns <em>N = N_layers × N_turns/layer</em> distributed across length <em>L_solenoid</em>. For a finite multi-layer solenoid, the center field is scaled by the geometric factor <em>κ_geom = (1/N_layers) ∑ [L / √(L² + 4·r_i²)] ≈ 0.942</em>, and the rotation is obtained by integrating <em>B(z)</em> along the glass rod.
+            </p>
+            <div class="formula-callout">
+              P = I² · R_coil
+            </div>
+            <p>
+              Laboratory safety constraint: When required current exceeds 2.5 A, operating in the physical laboratory will burn out the solenoid coil without active cooling.
+            </p>
+          </section>
+
+          <section>
+            <h3>5. AC Magneto-Optical Modulation</h3>
+            <p>
+              When operated in <strong>AC Mode</strong>, the magnetic flux density fluctuates sinusoidally with time:
+            </p>
+            <div class="formula-callout">
+              B(t) = B_max · sin(2π · f · t)
+            </div>
+            <p>
+              This causes the polarization plane to dynamically oscillate back and forth at frequency <em>f</em>, producing AC intensity modulation after passing through an analyzer.
+            </p>
+          </section>
+
+          <section>
+            <h3>6. Measurement Technique: Malus's Law & Extinction</h3>
+            <p>
+              In the laboratory, you rotate an <em>Analyzer</em> polarizer until transmitted intensity reaches zero (extinction):
+            </p>
+            <div class="formula-callout">
+              I = I₀ · cos²(α - θ) = 0   ⟹   α = θ ± 90°
+            </div>
+            <p>
+              By finding the extinction angle with and without magnetic field, students determine θ with high precision!
+            </p>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-close-modal-footer" class="btn-primary">Return to Simulator</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
